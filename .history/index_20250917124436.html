@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TarzanFlix - 현재 상영 영화</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- 헤더 네비게이션 -->
+    <header class="navbar">
+        <div class="nav-container">
+            <div class="nav-left">
+                <h1 class="logo">TARZANFLIX</h1>
+                <nav class="nav-menu">
+                    <a href="#" class="nav-link active">홈</a>
+                    <a href="#" class="nav-link">시리즈</a>
+                    <a href="#" class="nav-link">영화</a>
+                    <a href="#" class="nav-link">NEW! 요즘 대세 콘텐츠</a>
+                    <a href="#" class="nav-link">내가 찜한 리스트</a>
+                    <a href="#" class="nav-link">언어별로 찾아보기</a>
+                </nav>
+            </div>
+            <div class="nav-right">
+                <div class="search-container">
+                    <input type="text" class="search-input" placeholder="제목, 사람, 장르">
+                    <button class="search-btn">🔍</button>
+                </div>
+                <div class="user-profile">
+                    <img src="https://via.placeholder.com/32x32/ff0000/ffffff?text=U" alt="프로필" class="profile-img">
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 메인 콘텐츠 -->
+    <main class="main-content">
+        <!-- 히어로 섹션 -->
+        <section class="hero-section">
+            <div class="hero-content">
+                <h2 class="hero-title">현재 상영 중인 영화</h2>
+                <p class="hero-description">극장에서 만나볼 수 있는 최신 영화들을 확인해보세요</p>
+            </div>
+        </section>
+
+        <!-- 영화 그리드 섹션 -->
+        <section class="movies-section">
+            <div class="container">
+                <div class="section-header">
+                    <h3 class="section-title">지금 상영 중</h3>
+                    <div class="filter-controls">
+                        <select class="filter-select" id="genreFilter">
+                            <option value="">모든 장르</option>
+                        </select>
+                        <select class="filter-select" id="sortFilter">
+                            <option value="popularity.desc">인기순</option>
+                            <option value="release_date.desc">최신순</option>
+                            <option value="vote_average.desc">평점순</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <!-- 로딩 스피너 -->
+                <div class="loading-spinner" id="loadingSpinner">
+                    <div class="spinner"></div>
+                    <p>영화 정보를 불러오는 중...</p>
+                </div>
+
+                <!-- 영화 그리드 -->
+                <div class="movies-grid" id="moviesGrid">
+                    <!-- 영화 카드들이 JavaScript로 동적 생성됩니다 -->
+                </div>
+
+                <!-- 더 보기 버튼 -->
+                <div class="load-more-container">
+                    <button class="load-more-btn" id="loadMoreBtn">더 많은 영화 보기</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 푸터 -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-links">
+                    <a href="#">자주 묻는 질문</a>
+                    <a href="#">고객 센터</a>
+                    <a href="#">계정</a>
+                    <a href="#">미디어 센터</a>
+                </div>
+                <div class="footer-info">
+                    <p>&copy; 2024 TarzanFlix. 모든 권리 보유.</p>
+                    <p>영화 정보 제공: The Movie Database (TMDB)</p>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- 영화 상세 모달 -->
+    <div class="modal" id="movieModal">
+        <div class="modal-content">
+            <span class="modal-close" id="modalClose">&times;</span>
+            <div class="modal-body" id="modalBody">
+                <!-- 영화 상세 정보가 JavaScript로 동적 생성됩니다 -->
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

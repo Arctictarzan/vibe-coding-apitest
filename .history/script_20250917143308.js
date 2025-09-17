@@ -1,0 +1,305 @@
+// === 기본 설정 ===
+const TMDB_V3_KEY = '431dd027e87af4329a31875db137ff29'; // ← 여기에 본인 키 입력
+const API = 'https://api.themoviedb.org/3';
+const TMDB_IMG = 'https://image.tmdb.org/t/p';
+
+const PLACEHOLDER_POSTER =
+  'data:image/svg+xml;utf8,' +
+  encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="500" height="750">
+  <rect width="100%" height="100%" fill="#0b1220"/>
+  <text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle"
+        fill="#9ca3af" font-family="Arial, sans-serif" font-size="22">
+    No Poster
+  </text></svg>`);
+
+const $grid = document.getElementById('movieGrid');
+const $form = document.getElementById('searchForm');
+const $q = document.getElementById('query');
+
+// === DOM 안전 가드 (런타임 크래시 차단) ===
+const mobileMenuToggle = document.querySelector('.mobile-menu-toggle');
+const nav = document.querySelector('.nav');
+const navLinks = document.querySelectorAll('.nav-list a');
+const header = document.querySelector('.header');
+
+if (mobileMenuToggle && nav) {
+  mobileMenuToggle.addEventListener('click', () => {
+    mobileMenuToggle.classList.toggle('active');
+    nav.classList.toggle('active');
+  });
+}
+
+if (navLinks && navLinks.length) {
+  navLinks.forEach(link => {
+    link.addEventListener('click', () => {
+      mobileMenuToggle?.classList.remove('active');
+      nav?.classList.remove('active');
+    });
+  });
+}
+
+document.addEventListener('click', (e) => {
+  if (nav && mobileMenuToggle && !nav.contains(e.target) && !mobileMenuToggle.contains(e.target)) {
+    mobileMenuToggle.classList.remove('active');
+    nav.classList.remove('active');
+  }
+});
+
+window.addEventListener('scroll', () => {
+  if (header) {
+    header.style.background = (window.scrollY > 100)
+      ? 'rgba(255,255,255,0.98)' : 'rgba(255,255,255,0.95)';
+  }
+});
+
+// === 유틸 ===
+const safe = v => (v === null || v === undefined ? '' : v);
+
+// TMDB 이미지 URL 만들기 (없으면 placeholder)
+function resolveImage(path, size = 'w500') {
+  return path ? `${TMDB_IMG}/${size}${path}` : PLACEHOLDER_POSTER;
+}
+
+// 공통: 카드 DOM 생성 (movie/tv/person 섞여도 안전)
+function createCard(item) {
+  // media_type 없을 수 있으니 추론
+  const mediaType = item.media_type || (item.first_air_date ? 'tv' : 'movie');
+
+  // 제목
+  const title =
+    mediaType === 'tv'      ? (item.name || item.original_name) :
+    mediaType === 'person'  ? (item.name) :
+                               (item.title || item.original_title);
+
+  // 연도
+  const year = (item.release_date || item.first_air_date || '').split('-')[0] || '';
+  const rating = item.vote_average ? item.vote_average.toFixed(1) : 'N/A';
+
+  // 이미지 경로 우선순위: poster → backdrop → profile(인물)
+  const posterPath = item.poster_path || item.backdrop_path || item.profile_path;
+  const imgSrc = resolveImage(posterPath, 'w500');
+
+  // 카드
+  const card = document.createElement('article');
+  card.className = 'card';
+
+  const img = document.createElement('img');
+  img.className = 'poster';
+  img.src = imgSrc;
+  img.alt = safe(title);
+  img.loading = 'lazy';
+  img.decoding = 'async';
+  img.referrerPolicy = 'no-referrer';
+  // 네트워크 실패/403 등 이미지 깨지면 placeholder로 전환
+  img.onerror = () => { img.src = PLACEHOLDER_POSTER; };
+
+  const meta = document.createElement('div');
+  meta.className = 'meta';
+
+  const t = document.createElement('h3');
+  t.className = 'title';
+  t.textContent = safe(title);
+
+  const s = document.createElement('p');
+  s.className = 'sub';
+  s.textContent = [year, '⭐ ' + rating].filter(Boolean).join(' • ');
+
+  meta.appendChild(t);
+  meta.appendChild(s);
+
+  const a = document.createElement('a');
+  a.className = 'detail';
+  a.href = 'javascript:void(0)';
+  a.textContent = '자세히 보기';
+  
+  // Detail 버튼 클릭 시 이벤트 전파 중단하고 모달 열기
+  a.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    openModal(item);
+  });
+
+  card.appendChild(img);
+  card.appendChild(meta);
+  card.appendChild(a);
+
+  // 카드 클릭 시 모달 열기 (Detail 버튼 제외)
+  card.addEventListener('click', (e) => {
+    if (!e.target.classList.contains('detail')) {
+      openModal(item);
+    }
+  });
+
+  return card;
+}
+
+// 그리드 렌더
+function render(list) {
+  $grid.innerHTML = '';
+  if (!list?.length) {
+    $grid.innerHTML = '<p style="color:#9ca3af">결과가 없습니다.</p>';
+    return;
+  }
+  const frag = document.createDocumentFragment();
+  list.forEach(item => frag.appendChild(createCard(item)));
+  $grid.appendChild(frag);
+}
+
+// API 호출
+async function fetchTMDB(endpoint) {
+  try {
+    const separator = endpoint.includes('?') ? '&' : '?';
+    const url = `${API}${endpoint}${separator}api_key=${TMDB_V3_KEY}&language=ko-KR`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.json();
+  } catch (err) {
+    console.error('TMDB API 오류:', err);
+    return null;
+  }
+}
+
+// 현재 상영작 로드
+async function loadNowPlaying() {
+  try {
+    const data = await fetchTMDB('/movie/now_playing');
+    const filtered = data.results.filter(item => {
+      const hasImage = item.poster_path || item.backdrop_path;
+      return hasImage;
+    });
+    render(filtered);
+  } catch (error) {
+    console.error('현재 상영작 로드 실패:', error);
+    $grid.innerHTML = '<p style="color:#ef4444;text-align:center;grid-column:1/-1">데이터를 불러올 수 없습니다.</p>';
+  }
+}
+
+// 검색
+async function search(query) {
+  if (!query.trim()) {
+    loadNowPlaying();
+    return;
+  }
+  const data = await fetchTMDB(`/search/multi?query=${encodeURIComponent(query)}`);
+  if (data?.results) {
+    const results = (data?.results ?? []);
+    // 이미지가 있는 항목만 필터링 + person 타입 제외
+    const sanitized = results.filter(r => {
+      const hasImage = r.poster_path || r.profile_path || r.backdrop_path;
+      const mediaType = r.media_type || (r.first_air_date ? 'tv' : 'movie');
+      return hasImage && mediaType !== 'person';
+    });
+    render(sanitized);
+  }
+}
+
+// 이벤트
+$form?.addEventListener('submit', e => {
+  e.preventDefault();
+  search($q.value);
+});
+
+// 모달 기능
+function openModal(item) {
+  const modal = document.getElementById('movieModal') || createModal();
+  const title = item.title || item.name || '제목 없음';
+  const year = (item.release_date || item.first_air_date || '').split('-')[0] || '';
+  const rating = item.vote_average ? item.vote_average.toFixed(1) : 'N/A';
+  const overview = item.overview || '줄거리 정보가 없습니다.';
+  const backdropUrl = item.backdrop_path ? `${TMDB_IMG}/w1280${item.backdrop_path}` : '';
+  
+  modal.querySelector('.modal-header').style.backgroundImage = backdropUrl ? `url(${backdropUrl})` : 'none';
+  modal.querySelector('.modal-title').textContent = title;
+  modal.querySelector('.modal-meta').innerHTML = `
+    <span>${year}</span>
+    <span>⭐ ${rating}</span>
+    <span>${item.adult ? '18+' : 'All'}</span>
+  `;
+  modal.querySelector('.modal-overview').textContent = overview;
+  
+  modal.classList.add('active');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeModal() {
+  const modal = document.getElementById('movieModal');
+  if (modal) {
+    modal.classList.remove('active');
+    document.body.style.overflow = 'auto';
+  }
+}
+
+function createModal() {
+  const modal = document.createElement('div');
+  modal.id = 'movieModal';
+  modal.className = 'modal';
+  modal.innerHTML = `
+    <div class="modal-content">
+      <button class="close-modal" onclick="closeModal()">×</button>
+      <div class="modal-header">
+        <div class="modal-info">
+          <h2 class="modal-title"></h2>
+          <div class="modal-meta"></div>
+          <p class="modal-overview"></p>
+          <div class="modal-actions">
+            <button class="btn btn-primary" id="playBtn">▶ 재생</button>
+            <button class="btn btn-secondary" id="listBtn">+ 내 리스트</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+  
+  // 모달 배경 클릭 시 닫기
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) closeModal();
+  });
+  
+  // 재생 버튼 클릭 이벤트
+  modal.querySelector('#playBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    alert('🎬 재생 기능은 데모 버전입니다!\n실제 서비스에서는 영화 스트리밍이 시작됩니다.');
+  });
+  
+  // 내 리스트 버튼 클릭 이벤트
+  modal.querySelector('#listBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    const btn = e.target;
+    if (btn.textContent.includes('+')) {
+      btn.textContent = '✓ 내 리스트에 추가됨';
+      btn.style.background = 'rgba(255,255,255,0.3)';
+    } else {
+      btn.textContent = '+ 내 리스트';
+      btn.style.background = 'rgba(255,255,255,0.2)';
+    }
+  });
+  
+  document.body.appendChild(modal);
+  return modal;
+}
+
+// 헤더 스크롤 효과
+window.addEventListener('scroll', () => {
+  const header = document.querySelector('.site-header');
+  if (header) {
+    if (window.scrollY > 50) {
+      header.classList.add('scrolled');
+    } else {
+      header.classList.remove('scrolled');
+    }
+  }
+});
+
+// 초기 로드 (DOMContentLoaded 안전 가드)
+document.addEventListener('DOMContentLoaded', () => {
+  // 초기 현재 상영작 로드 함수 호출
+  if (typeof loadNowPlaying === 'function') loadNowPlaying();
+});
+
+// 즉시 실행도 유지 (이미 DOM이 로드된 경우)
+if (document.readyState === 'loading') {
+  // DOMContentLoaded 이벤트를 기다림
+} else {
+  // DOM이 이미 로드됨
+  loadNowPlaying();
+}

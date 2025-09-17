@@ -1,0 +1,109 @@
+:root {
+  --netflix-red: #e50914;
+  --netflix-black: #141414;
+  --netflix-dark: #000000;
+  --bg: #141414;
+  --fg: #ffffff;
+  --muted: #b3b3b3;
+  --card: #2f2f2f;
+  --accent: #e50914;
+  --radius: 8px;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: 'Helvetica Neue', Arial, sans-serif;
+  overflow-x: hidden;
+}
+
+.container {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 0 60px;
+}
+
+/* Netflix-style Header */
+.site-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  background: linear-gradient(180deg, rgba(0,0,0,0.7) 10%, transparent);
+  backdrop-filter: blur(10px);
+  z-index: 1000;
+  transition: background 0.3s ease;
+}
+
+.site-header.scrolled {
+  background: rgba(20, 20, 20, 0.95);
+}
+
+.site-header .container {
+  display: flex;
+  align-items: center;
+  gap: 40px;
+  padding: 20px 60px;
+}
+
+/* TARZANFLIX Logo - Netflix Style */
+.brand {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 900;
+  letter-spacing: -1px;
+  color: var(--netflix-red);
+  text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.brand:hover {
+  transform: scale(1.05);
+}
+
+.search{margin-left:auto;display:flex;gap:8px}
+.search input{width:260px;max-width:60vw;background:#0b1220;color:var(--fg);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:10px 12px;outline:none}
+.search button{background:var(--accent);color:#000;border:0;border-radius:10px;padding:10px 14px;cursor:pointer}
+
+/* grid */
+.section{padding:24px 0}
+.section-title{margin:0 0 12px 0;font-size:18px;color:#cbd5e1}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px}
+
+/* card */
+.card {
+  background:var(--card);
+  border:1px solid rgba(255,255,255,.06);
+  border-radius:var(--radius);
+  overflow:hidden;
+  box-shadow:0 8px 24px rgba(0,0,0,.35);
+  transition:transform .15s ease, box-shadow .15s ease
+}
+.card:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(0,0,0,.45)}
+.poster{width:100%;aspect-ratio:2/3;object-fit:cover;display:block;background:#0b1220}
+.meta{padding:10px 12px}
+.title {
+  margin:0 0 6px 0;font-weight:600;font-size:14px;line-height:1.35;
+  display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; /* 벤더 */
+  line-clamp:2; /* 표준 속성 추가 (Problems 경고 해결) */
+  overflow:hidden
+}
+.sub {
+  margin:0;color:var(--muted);font-size:12px;
+  display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:1; /* 벤더 */
+  line-clamp:1; /* 표준 속성 추가 */
+  overflow:hidden
+}
+.detail {
+  display:inline-block;margin:10px 12px 12px 12px;
+  font-size:12px;color:#111;background:#cbd5e1;border-radius:8px;padding:6px 8px;text-decoration:none
+}
+
+/* footer */
+.site-footer{border-top:1px solid rgba(255,255,255,.08);margin-top:12px}
+.site-footer .container{padding:16px;color:#94a3b8;font-size:12px}
